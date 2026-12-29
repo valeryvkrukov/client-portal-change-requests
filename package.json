@@ -1,0 +1,15 @@
+{
+  "name": "client-portal-change-requests",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,js,mjs,css,json}\" \"packages/**/*.{ts,tsx,json}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "turbo": "latest",
+    "typescript": "latest"
+  }
+}
