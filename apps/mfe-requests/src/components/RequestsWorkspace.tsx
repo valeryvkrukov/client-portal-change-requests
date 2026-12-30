@@ -318,11 +318,10 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
                             {/* Context actions depending on role and status */}
 
                             {/* 1. Studio evaluates pending-request */}
-
                             {role === "studio" && cr.status === "pending" && (
-                                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-amber-50/50 -mx-6 -mb-6 px-6 py-3.5 rounded-b-xl">
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <label className="font-medium text-slate-700">
+                                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2.5 text-sm">
+                                        <label className="text-xs font-medium text-slate-700">
                                             Estimate Hours:
                                         </label>
                                         <input
@@ -332,37 +331,33 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
                                             placeholder="e.g. 4.5"
                                             value={hoursInput[cr.id] ?? ""}
                                             onChange={(e) =>
-                                                setHoursInput((prev) => ({
-                                                    ...prev,
-                                                    [cr.id]: e.target.value,
-                                                }))
+                                                setHoursInput((prev) => ({ ...prev, [cr.id]: e.target.value }))
                                             }
                                             className="w-28 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
                                         />
-                                        <span className="text-slate-500 font-medium">
+                                        <span className="text-xs font-semibold text-emerald-700">
                                             = {formatCurrency(previewPrice)}
                                         </span>
                                     </div>
+
                                     <button
                                         type="button"
                                         disabled={loadingId === cr.id}
                                         onClick={() => handleSendEstimate(cr)}
                                         className="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
                                     >
-                                        {loadingId === cr.id
-                                            ? "Sending..."
-                                            : "Send Estimate to Client"}
+                                        {loadingId === cr.id ? "Sending..." : "Send Estimate to Client"}
                                     </button>
                                 </div>
                             )}
 
                             {/* 2. Client approve/decline estimated-request */}
                             {role === "client" && cr.status === "estimated" && (
-                                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-blue-50/50 -mx-6 -mb-6 px-6 py-3.5 rounded-b-xl">
-                                    <p className="text-xs text-slate-600">
+                                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                                    <p className="text-xs text-slate-500">
                                         Approving automatically assigns a sequential{" "}
-                                        <strong className="text-slate-900">CR-XX</strong> ID and
-                                        generates a PDF sign-off.
+                                        <strong className="text-slate-900">CR-XX</strong> ID and generates a PDF
+                                        sign-off.
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <button
@@ -379,9 +374,7 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
                                             onClick={() => handleClientDecision(cr.id, "approved")}
                                             className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 cursor-pointer"
                                         >
-                                            {loadingId === cr.id
-                                                ? "Approving..."
-                                                : "✓ Approve & Assign CR-ID"}
+                                            {loadingId === cr.id ? "Approving..." : "✓ Approve & Assign CR-ID"}
                                         </button>
                                     </div>
                                 </div>
@@ -389,29 +382,26 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
 
                             {/* 3. Studio change status to approved or done */}
                             {role === "studio" && cr.status === "approved" && (
-                                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 bg-purple-50/50 -mx-6 -mb-6 px-6 py-3.5 rounded-b-xl">
-                                    <span className="text-xs text-slate-600">
-                                        Approved by client — ready for development
+                                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                                    <span className="text-xs text-slate-500">
+                                        Approved by client — ready for engineering delivery
                                     </span>
                                     <button
                                         type="button"
                                         disabled={loadingId === cr.id}
                                         onClick={() => handleMarkDone(cr.id)}
-                                        className="px-4 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-medium hover:bg-purple-700 cursor-pointer"
+                                        className="px-4 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-medium hover:bg-purple-700 disabled:opacity-50 cursor-pointer"
                                     >
-                                        Mark as Done
+                                        {loadingId === cr.id ? "Updating..." : "✓ Mark as Done"}
                                     </button>
                                 </div>
                             )}
 
                             {/* 4. Link to MFE Billing after Approve / Done */}
-                            {(cr.status === "approved" ||
-                                cr.status === "done" ||
-                                cr.status === "invoiced") && (
+                            {(cr.status === "approved" || cr.status === "done" || cr.status === "invoiced") && (
                                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                                     <span className="text-slate-500">
-                                        Document ID:{" "}
-                                        <strong className="text-slate-800">{cr.cr_number}</strong>
+                                        Document ID: <strong className="text-slate-800">{cr.cr_number}</strong>
                                     </span>
                                     <a
                                         href="/billing"
