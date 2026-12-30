@@ -11,9 +11,11 @@
     "dependencies": {
         "@portal/db": "workspace:*",
         "@portal/ui": "workspace:*",
+        "jspdf": "^4.2.1",
         "next": "16.5.3",
         "react": "19.3.1",
-        "react-dom": "19.3.1"
+        "react-dom": "19.3.1",
+        "stripe": "^23.4.0"
     },
     "devDependencies": {
         "@tailwindcss/postcss": "^4.3.5",
