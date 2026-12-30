@@ -10,9 +10,16 @@ A full-stack client portal built with a Micro-Frontend (MFE) architecture that s
 - Live Budget Tracking: Real-time project totals split by Approved, Done, and Invoiced statuses.
 - Stripe Checkout Integration: Pay approved change requests directly by card or queue them for the next invoice.
 
+## Security & Architecture Highlights
+
+- Zero-Trust Price Calculation (the cost is calculated exclusively on the server; the client cannot alter the amount or the status)
+- Hybrid Auth Ready (the RBAC pattern has been implemented on top of Supabase Auth with seamless role switching for reviewers)
+- Strict Input & File Validation (Zod schemas for mutations + MIME type filtering and file size limits in Storage)
+
 ## Micro-Frontend Architecture
 
 ### This project is organized as a pnpm + Turborepo monorepo using vertical domain slicing (Next.js Multi-Zones):
+
 - apps/shell — Host application handling authentication, layout, role switcher, and routing between micro-frontends.
 - apps/mfe-requests — Domain MFE for project dashboards, change request submission, hour estimation, and client approval flows.
 - apps/mfe-billing — Domain MFE for financial summaries, CR-XX PDF generation, and Stripe Checkout integration.
@@ -27,14 +34,22 @@ A full-stack client portal built with a Micro-Frontend (MFE) architecture that s
 - Payments & Docs: Stripe Checkout, @react-pdf/renderer
 - Deployment: Vercel
 
-### Getting Started
-bash
+## Getting Started
 
 ### Install dependencies
+
+```
 pnpm install
+```
 
 ### Set up environment variables
+
+```
 cp .env.example .env.local
+```
 
 ### Run all micro-frontends in parallel
+
+```
 pnpm dev
+```

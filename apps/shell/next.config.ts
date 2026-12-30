@@ -4,6 +4,19 @@ const REQUESTS_URL = process.env.MFE_REQUESTS_URL || "http://localhost:3001";
 const BILLING_URL = process.env.MFE_BILLING_URL || "http://localhost:3002";
 
 const nextConfig: NextConfig = {
+    transpilePackages: ["@portal/db", "@portal/ui"],
+    async headers() {
+        return [
+            {
+                source: "/:path*",
+                headers: [
+                    { key: "X-Frame-Options", value: "DENY" },
+                    { key: "X-Content-Type-Options", value: "nosniff" },
+                    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+                ],
+            },
+        ];
+    },
     async rewrites() {
         return [
             {
@@ -24,7 +37,6 @@ const nextConfig: NextConfig = {
             },
         ];
     },
-    transpilePackages: ["@portal/db"],
 };
 
 export default nextConfig;

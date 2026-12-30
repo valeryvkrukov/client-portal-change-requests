@@ -14,10 +14,10 @@ export default async function RequestsPage() {
 
     const { data: requestsData } = activeProject
         ? await supabase
-            .from("change_requests")
-            .select("*")
-            .eq("project_id", activeProject.id)
-            .order("created_at", { ascending: false })
+              .from("change_requests")
+              .select("*")
+              .eq("project_id", activeProject.id)
+              .order("created_at", { ascending: false })
         : { data: [] };
 
     return (

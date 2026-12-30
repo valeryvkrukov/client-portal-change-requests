@@ -14,11 +14,11 @@ export default async function BillingPage() {
 
     const { data: requestsData } = activeProject
         ? await supabase
-            .from("change_requests")
-            .select("*")
-            .eq("project_id", activeProject.id)
-            .in("status", ["approved", "done", "invoiced"])
-            .order("cr_number", { ascending: true })
+              .from("change_requests")
+              .select("*")
+              .eq("project_id", activeProject.id)
+              .in("status", ["approved", "done", "invoiced"])
+              .order("cr_number", { ascending: true })
         : { data: [] };
 
     return (

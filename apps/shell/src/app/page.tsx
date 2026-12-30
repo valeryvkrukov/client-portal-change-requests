@@ -13,10 +13,10 @@ export default async function ShellHomePage() {
 
     const { data: requestsData } = activeProject
         ? await supabase
-            .from("change_requests")
-            .select("*")
-            .eq("project_id", activeProject.id)
-            .order("created_at", { ascending: false })
+              .from("change_requests")
+              .select("*")
+              .eq("project_id", activeProject.id)
+              .order("created_at", { ascending: false })
         : { data: [] };
 
     const requests = (requestsData ?? []) as ChangeRequest[];

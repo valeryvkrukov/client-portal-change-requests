@@ -9,6 +9,21 @@ import {
     type Attachment,
 } from "@portal/db";
 import { StatusBadge, usePortalRole } from "@portal/ui";
+import {
+    createChangeRequestAction,
+    submitEstimateAction,
+    decideChangeRequestAction,
+    markChangeRequestDoneAction,
+} from "@/app/actions";
+
+const ALLOWED_MIME_TYPES = [
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "application/pdf",
+    "text/plain",
+];
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 Mb limit
 
 interface Props {
     project: Project;
@@ -54,39 +69,48 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
 
             if (files && files.length > 0) {
                 for (const file of Array.from(files)) {
-                    const filePath = `${project.id}/${Date.now()}-${file.name.replace(/\s+/g, "_")}`;
+                    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+                        throw new Error(
+                            `Unsupported file type: ${file.name}. Allowed: PNG, JPG, WEBP, PDF, TXT.`
+                        );
+                    }
+
+                    if (file.size > MAX_FILE_SIZE_BYTES) {
+                        throw new Error(`File ${file.name} exceeds 5MB limit.`);
+                    }
+
+                    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+                    const filePath = `${project.id}/${Date.now()}-${safeName}`;
                     const { error: uploadError } = await supabase.storage
                         .from("cr-attachments")
                         .upload(filePath, file);
 
-                    if (!uploadError) {
-                        const { data: publicUrlData } = supabase.storage
-                            .from("cr-attachments")
-                            .getPublicUrl(filePath);
+                    if (uploadError) throw new Error(uploadError.message);
 
-                        uploadedAttachments.push({
-                            name: file.name,
-                            url: publicUrlData.publicUrl,
-                            size: file.size,
-                        });
-                    }
+                    const { data: publicUrlData } = supabase.storage
+                        .from("cr-attachments")
+                        .getPublicUrl(filePath);
+
+                    uploadedAttachments.push({
+                        name: file.name,
+                        url: publicUrlData.publicUrl,
+                        size: file.size,
+                    });
                 }
             }
 
-            const { error } = await supabase.from("change_requests").insert({
-                project_id: project.id,
-                title: title.trim(),
-                description: description.trim(),
+            await createChangeRequestAction({
+                projectId: project.id,
+                title,
+                description,
                 attachments: uploadedAttachments,
-                status: "pending",
             });
-
-            if (error) throw error;
 
             setTitle("");
             setDescription("");
             setFiles(null);
             setShowNewForm(false);
+
             await refreshRequests();
         } catch (err) {
             alert("Error creating request: " + (err as Error).message);
@@ -95,7 +119,7 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
         }
     }
 
-    // 2. Studio: send estime in hours
+    // 2. Studio: send estime in hours (price calculated on the server side only)
     async function handleSendEstimate(cr: ChangeRequest) {
         const rawHours = parseFloat(hoursInput[cr.id] ?? "");
 
@@ -106,47 +130,42 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
 
         setLoadingId(cr.id);
 
-        const calculatedTotal = Number((rawHours * Number(project.hourly_rate)).toFixed(2));
-        const { error } = await supabase
-            .from("change_requests")
-            .update({
-                estimated_hours: rawHours,
-                total_price: calculatedTotal,
-                status: "estimated",
-            })
-            .eq("id", cr.id);
-
-        if (!error) await refreshRequests();
-
-        setLoadingId(null);
+        try {
+            await submitEstimateAction({ crId: cr.id, hours: rawHours });
+            await refreshRequests();
+        } catch (err) {
+            alert((err as Error).message);
+        } finally {
+            setLoadingId(null);
+        }
     }
 
-    // 3. Client: Approve or Decline (trigger DB will automatically assign CR-XX when Approve)
+    // 3. Client: Approve or Decline via Server Action
     async function handleClientDecision(crId: string, decision: "approved" | "declined") {
         setLoadingId(crId);
 
-        const { error } = await supabase
-            .from("change_requests")
-            .update({ status: decision })
-            .eq("id", crId);
-
-        if (!error) await refreshRequests();
-
-        setLoadingId(null);
+        try {
+            await decideChangeRequestAction({ crId, decision });
+            await refreshRequests();
+        } catch (err) {
+            alert((err as Error).message);
+        } finally {
+            setLoadingId(null);
+        }
     }
 
-    // 4. Studio: done mark (Approved -> Done)
+    // 4. Studio: marked 'done' via Server Action
     async function handleMarkDone(crId: string) {
         setLoadingId(crId);
 
-        const { error } = await supabase
-            .from("change_requests")
-            .update({ status: "done" })
-            .eq("id", crId);
-
-        if (!error) await refreshRequests();
-
-        setLoadingId(null);
+        try {
+            await markChangeRequestDoneAction(crId);
+            await refreshRequests();
+        } catch (err) {
+            alert((err as Error).message);
+        } finally {
+            setLoadingId(null);
+        }
     }
 
     return (
@@ -331,7 +350,10 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
                                             placeholder="e.g. 4.5"
                                             value={hoursInput[cr.id] ?? ""}
                                             onChange={(e) =>
-                                                setHoursInput((prev) => ({ ...prev, [cr.id]: e.target.value }))
+                                                setHoursInput((prev) => ({
+                                                    ...prev,
+                                                    [cr.id]: e.target.value,
+                                                }))
                                             }
                                             className="w-28 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
                                         />
@@ -346,7 +368,9 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
                                         onClick={() => handleSendEstimate(cr)}
                                         className="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
                                     >
-                                        {loadingId === cr.id ? "Sending..." : "Send Estimate to Client"}
+                                        {loadingId === cr.id
+                                            ? "Sending..."
+                                            : "Send Estimate to Client"}
                                     </button>
                                 </div>
                             )}
@@ -356,8 +380,8 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
                                 <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                                     <p className="text-xs text-slate-500">
                                         Approving automatically assigns a sequential{" "}
-                                        <strong className="text-slate-900">CR-XX</strong> ID and generates a PDF
-                                        sign-off.
+                                        <strong className="text-slate-900">CR-XX</strong> ID and
+                                        generates a PDF sign-off.
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <button
@@ -374,7 +398,9 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
                                             onClick={() => handleClientDecision(cr.id, "approved")}
                                             className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 cursor-pointer"
                                         >
-                                            {loadingId === cr.id ? "Approving..." : "✓ Approve & Assign CR-ID"}
+                                            {loadingId === cr.id
+                                                ? "Approving..."
+                                                : "✓ Approve & Assign CR-ID"}
                                         </button>
                                     </div>
                                 </div>
@@ -398,10 +424,13 @@ export function RequestsWorkspace({ project, initialRequests }: Props) {
                             )}
 
                             {/* 4. Link to MFE Billing after Approve / Done */}
-                            {(cr.status === "approved" || cr.status === "done" || cr.status === "invoiced") && (
+                            {(cr.status === "approved" ||
+                                cr.status === "done" ||
+                                cr.status === "invoiced") && (
                                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                                     <span className="text-slate-500">
-                                        Document ID: <strong className="text-slate-800">{cr.cr_number}</strong>
+                                        Document ID:{" "}
+                                        <strong className="text-slate-800">{cr.cr_number}</strong>
                                     </span>
                                     <a
                                         href="/billing"

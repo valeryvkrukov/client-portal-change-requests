@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-    supabase,
-    formatCurrency,
-    type Project,
-    type ChangeRequest,
-} from "@portal/db";
+import { supabase, formatCurrency, type Project, type ChangeRequest } from "@portal/db";
 import { StatusBadge } from "@portal/ui";
 import { downloadChangeRequestPdf } from "@/lib/generateCrPdf";
 
@@ -31,7 +26,7 @@ export function BillingWorkspace({ project, initialRequests }: Props) {
         if (data) setRequests(data as ChangeRequest[]);
     }
 
-    // Handle return after Stripe payment (or demo pay) 
+    // Handle return after Stripe payment (or demo pay)
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const paidCrId = params.get("paid_cr");
@@ -43,7 +38,9 @@ export function BillingWorkspace({ project, initialRequests }: Props) {
                 .eq("id", paidCrId)
                 .then(async () => {
                     await refreshRequests();
-                    setBannerMessage("Payment confirmed! Change Request marked as Invoiced & Paid.");
+                    setBannerMessage(
+                        "Payment confirmed! Change Request marked as Invoiced & Paid."
+                    );
                     window.history.replaceState({}, "", "/billing");
                 });
         }
@@ -128,7 +125,8 @@ export function BillingWorkspace({ project, initialRequests }: Props) {
                         Approved Specifications, PDFs & Payments
                     </h1>
                     <p className="text-sm text-slate-500 mt-0.5">
-                        Download signed <span className="font-mono font-semibold text-slate-700">CR-XX.pdf</span>{" "}
+                        Download signed{" "}
+                        <span className="font-mono font-semibold text-slate-700">CR-XX.pdf</span>{" "}
                         documents or settle approved scope changes via Stripe.
                     </p>
                 </div>
@@ -169,17 +167,24 @@ export function BillingWorkspace({ project, initialRequests }: Props) {
                                     <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-slate-900 text-white">
                                         {cr.cr_number}
                                     </span>
-                                    <h3 className="text-base font-semibold text-slate-900">{cr.title}</h3>
+                                    <h3 className="text-base font-semibold text-slate-900">
+                                        {cr.title}
+                                    </h3>
                                     <StatusBadge status={cr.status} />
                                 </div>
                                 <p className="text-xs text-slate-500">
-                                    {cr.estimated_hours} hrs @ {formatCurrency(project.hourly_rate)}/hr •{" "}
+                                    {cr.estimated_hours} hrs @ {formatCurrency(project.hourly_rate)}
+                                    /hr •{" "}
                                     <span className="font-semibold text-slate-800">
                                         {formatCurrency(cr.total_price)}
                                     </span>
                                     {cr.payment_method && (
                                         <span className="ml-2 text-slate-400">
-                                            (Method:{" "} {cr.payment_method === "stripe" ? "Stripe Card" : "Next Monthly Invoice"})
+                                            (Method:{" "}
+                                            {cr.payment_method === "stripe"
+                                                ? "Stripe Card"
+                                                : "Next Monthly Invoice"}
+                                            )
                                         </span>
                                     )}
                                 </p>
@@ -213,7 +218,9 @@ export function BillingWorkspace({ project, initialRequests }: Props) {
                                             onClick={() => handleStripePay(cr)}
                                             className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
                                         >
-                                            {processingId === cr.id ? "Redirecting..." : "Pay with Stripe →"}
+                                            {processingId === cr.id
+                                                ? "Redirecting..."
+                                                : "Pay with Stripe →"}
                                         </button>
                                     </>
                                 )}
