@@ -13,10 +13,10 @@ export default async function ShellHomePage() {
 
     const { data: requestsData } = activeProject
         ? await supabase
-              .from("change_requests")
-              .select("*")
-              .eq("project_id", activeProject.id)
-              .order("created_at", { ascending: false })
+            .from("change_requests")
+            .select("*")
+            .eq("project_id", activeProject.id)
+            .order("created_at", { ascending: false })
         : { data: [] };
 
     const requests = (requestsData ?? []) as ChangeRequest[];
@@ -155,7 +155,7 @@ export default async function ShellHomePage() {
                                     </p>
                                 </div>
 
-                                <div className="flex items-center gap-4 shrink-0">
+                                <div className="flex gap-4 shrink-0">
                                     <div className="text-right">
                                         <div className="text-sm font-semibold text-slate-900">
                                             {cr.total_price != null
