@@ -1,7 +1,7 @@
 {
   "name": "client-portal-change-requests",
   "private": true,
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@9.15.4",
   "pnpm": {
     "onlyBuiltDependencies": [
       "core-js"
